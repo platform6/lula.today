@@ -618,6 +618,15 @@ export async function addBusPurchase(tickets = PACK_SIZE, on = todayKey()): Prom
   await put('bus_purchases', { ...newRow(), bought_on: on, tickets });
 }
 
+/**
+ * Correct the ticket count when tickets expire, get lost or turn up: store the
+ * difference (negative to remove) so the count reads `actual` from now on.
+ */
+export async function adjustBusTickets(by: number, on = todayKey()): Promise<void> {
+  if (by === 0) return;
+  await put('bus_purchases', { ...newRow(), bought_on: on, tickets: by });
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------

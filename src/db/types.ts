@@ -132,7 +132,7 @@ export interface WorkDay extends Row {
   status: WorkStatus;
 }
 
-/** Bus tickets bought (a 10-pack, or the starting balance when tracking began). */
+/** Bus tickets bought (a 10-pack, or the starting balance when tracking began), or a count correction (negative for expired or lost tickets). */
 export interface BusPurchase extends Row {
   bought_on: string;
   tickets: number;

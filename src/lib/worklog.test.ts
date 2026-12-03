@@ -37,6 +37,14 @@ describe('ticketsLeft', () => {
     expect(ticketsLeft([bought('2026-10-15', 6)], days, '2026-10-21')).toBe(4);
     expect(ticketsLeft([], days, '2026-10-21')).toBe(0);
   });
+
+  it('applies count corrections, without them moving when tracking began', () => {
+    const days = [day('2026-12-01', 'office'), day('2026-12-02', 'office'), day('2026-12-03', 'office')];
+    const purchases = [bought('2026-12-02'), bought('2026-12-03', -1)];
+    // tracking began on the 2nd: two office days use 4, one ticket expired
+    expect(ticketsLeft(purchases, days, '2026-12-03')).toBe(5);
+    expect(ticketsLeft([bought('2026-12-03', -1)], days, '2026-12-03')).toBe(0);
+  });
 });
 
 describe('firstUnfilledDay', () => {

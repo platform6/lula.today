@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { addBusPurchase, setWorkDay } from '../db/actions';
+import { addBusPurchase, adjustBusTickets, setWorkDay } from '../db/actions';
 import { useBusPurchases, useWorkDays } from '../db/hooks';
 import type { WorkStatus } from '../db/types';
 import { dayKey, todayKey } from '../lib/dates';
@@ -162,7 +162,10 @@ function StatusPicker({ value, onPick }: { value: WorkStatus | undefined; onPick
 }
 
 function BusTickets({ left }: { left: number }) {
-  const [confirm, setConfirm] = useState(false);
+  // 'buy' confirms a new pack; 'fix' corrects the count (expired or lost tickets)
+  const [mode, setMode] = useState<'buy' | 'fix' | null>(null);
+  const [actual, setActual] = useState(0);
+  const shown = Math.max(0, left);
   const low = left <= LOW_TICKETS;
   const trips = Math.max(0, Math.floor(left / TICKETS_PER_OFFICE_DAY));
   return (
@@ -174,32 +177,80 @@ function BusTickets({ left }: { left: number }) {
         </span>
       </div>
       <p className="text-base">
-        <b className="text-2xl">{Math.max(0, left)}</b> ticket{left === 1 ? '' : 's'} left
+        <b className="text-2xl">{shown}</b> ticket{shown === 1 ? '' : 's'} left
       </p>
       {low && (
         <p role="status" className="font-semibold text-warn">
           {left <= 0 ? 'Out of tickets: buy a new 10-pack.' : 'Last round trip: time to buy a new 10-pack.'}
         </p>
       )}
-      {confirm ? (
+      {mode === 'buy' && (
         <div className="grid grid-cols-2 gap-2">
-          <button className="btn-outline" onClick={() => setConfirm(false)}>
+          <button className="btn-outline" onClick={() => setMode(null)}>
             Not yet
           </button>
           <button
             className="btn-primary"
             onClick={() => {
               void addBusPurchase();
-              setConfirm(false);
+              setMode(null);
             }}
           >
             Add {PACK_SIZE} tickets
           </button>
         </div>
-      ) : (
-        <button className="btn-outline" onClick={() => setConfirm(true)}>
-          Bought a {PACK_SIZE}-pack
-        </button>
+      )}
+      {mode === 'fix' && (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-2">How many usable tickets do you have? Use this for expired or lost tickets.</p>
+          <div className="flex items-center justify-center gap-4">
+            <button
+              className="btn-outline min-h-12 min-w-12 text-xl"
+              aria-label="One fewer ticket"
+              disabled={actual <= 0}
+              onClick={() => setActual((n) => Math.max(0, n - 1))}
+            >
+              −
+            </button>
+            <output aria-live="polite" className="min-w-12 text-center text-2xl font-bold">
+              {actual}
+            </output>
+            <button className="btn-outline min-h-12 min-w-12 text-xl" aria-label="One more ticket" onClick={() => setActual((n) => n + 1)}>
+              +
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button className="btn-outline" onClick={() => setMode(null)}>
+              Cancel
+            </button>
+            <button
+              className="btn-primary"
+              disabled={actual === shown}
+              onClick={() => {
+                void adjustBusTickets(actual - left);
+                setMode(null);
+              }}
+            >
+              Set to {actual}
+            </button>
+          </div>
+        </div>
+      )}
+      {mode === null && (
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            className="btn-outline"
+            onClick={() => {
+              setActual(shown);
+              setMode('fix');
+            }}
+          >
+            Fix count
+          </button>
+          <button className="btn-outline" onClick={() => setMode('buy')}>
+            Bought a {PACK_SIZE}-pack
+          </button>
+        </div>
       )}
     </section>
   );

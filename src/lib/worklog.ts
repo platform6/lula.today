@@ -53,14 +53,17 @@ export function firstUnfilledDay(monthDays: string[], filled: Set<string>, today
 }
 
 /**
- * Tickets bought, less a round trip for every office day from when tracking
- * began (the first purchase, which may be a starting balance) up to and
- * including `today`. Office days logged before tracking began use nothing.
+ * Tickets bought, plus or minus any count corrections (rows with a negative
+ * count for expired or lost tickets), less a round trip for every office day
+ * from when tracking began (the first purchase, which may be a starting
+ * balance) up to and including `today`. Office days logged before tracking
+ * began use nothing.
  */
 export function ticketsLeft(purchases: BusPurchase[], days: WorkDay[], today: string): number {
   const live = purchases.filter((p) => !p.deleted_at);
-  if (live.length === 0) return 0;
-  const since = live.reduce((min, p) => (p.bought_on < min ? p.bought_on : min), live[0].bought_on);
+  const purchased = live.filter((p) => p.tickets > 0);
+  if (purchased.length === 0) return 0;
+  const since = purchased.reduce((min, p) => (p.bought_on < min ? p.bought_on : min), purchased[0].bought_on);
   const bought = live.reduce((n, p) => n + p.tickets, 0);
   const used = days.filter((d) => !d.deleted_at && d.status === 'office' && d.day >= since && d.day <= today).length;
   return bought - used * TICKETS_PER_OFFICE_DAY;
