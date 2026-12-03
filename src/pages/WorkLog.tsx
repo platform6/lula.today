@@ -225,7 +225,7 @@ function BusTickets({ left }: { left: number }) {
             </button>
             <button
               className="btn-primary"
-              disabled={actual === shown}
+              disabled={actual === left}
               onClick={() => {
                 void adjustBusTickets(actual - left);
                 setMode(null);
@@ -237,18 +237,18 @@ function BusTickets({ left }: { left: number }) {
         </div>
       )}
       {mode === null && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-1">
+          <button className="btn-outline" onClick={() => setMode('buy')}>
+            Bought a {PACK_SIZE}-pack
+          </button>
           <button
-            className="btn-outline"
+            className="btn-ghost self-center text-sm text-fg-2"
             onClick={() => {
               setActual(shown);
               setMode('fix');
             }}
           >
             Fix count
-          </button>
-          <button className="btn-outline" onClick={() => setMode('buy')}>
-            Bought a {PACK_SIZE}-pack
           </button>
         </div>
       )}
