@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useAllTasks } from '../db/hooks';
+import { useAllTasks, useAreas, useProjects } from '../db/hooks';
 import type { Task } from '../db/types';
 import { dayKey, parseDayKey, todayKey } from '../lib/dates';
 import { bankHolidays } from '../lib/bankHolidays';
 import { describeShort, upcomingOccurrences } from '../lib/recurrence';
 import { isLive } from '../lib/tasks';
+import { upcomingTasks } from '../lib/upcoming';
 import { PageHeader } from '../components/PageHeader';
 import { TaskList } from '../components/TaskList';
 import { BackIcon, ChevronRightIcon, RepeatIcon } from '../components/icons';
@@ -17,6 +18,8 @@ const keyOf = (y: number, m: number, d: number) => dayKey(new Date(y, m, d));
 /** A month grid of scheduled tasks; tap a day to list them underneath. */
 export function Calendar() {
   const tasks = useAllTasks();
+  const projects = useProjects();
+  const areas = useAreas();
   const openTask = useOpenTask();
   const today = todayKey();
   const [month, setMonth] = useState(() => {
@@ -25,7 +28,7 @@ export function Calendar() {
   });
   const [selected, setSelected] = useState(today);
 
-  if (!tasks) return null;
+  if (!tasks || !projects || !areas) return null;
 
   const first = new Date(month.y, month.m, 1);
   const holidays = bankHolidays(month.y);
@@ -59,6 +62,13 @@ export function Calendar() {
   const selectedHoliday = (sy === month.y ? holidays : bankHolidays(sy)).get(selected);
   const dayTasks = (due.get(selected) ?? []).sort(byDue);
   const dayRepeats = repeats.get(selected) ?? [];
+  // The next few tasks due after the selected day, ranked like Today's Upcoming.
+  const upcoming = upcomingTasks(
+    tasks.filter((t) => isLive(t)),
+    projects,
+    areas,
+    selected,
+  );
 
   return (
     <div>
@@ -146,6 +156,16 @@ export function Calendar() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="mt-6">
+        <h2 className="section-title mx-4">
+          Upcoming{' '}
+          <span className="text-sm font-semibold text-fg-2">
+            after {selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+          </span>
+        </h2>
+        <TaskList tasks={upcoming} empty="Nothing due after this day." />
       </section>
     </div>
   );
