@@ -117,7 +117,7 @@ function ClaudeGuide() {
         <div>
           <h3 className="font-bold text-fg">2. Start a session</h3>
           <p>
-            On the computer, open a terminal in <code className={code}>C:\dev\listing_things_living_life</code>, run{' '}
+            On the computer, open a terminal in <code className={code}>C:\dev\lula-today</code>, run{' '}
             <code className={code}>claude</code>, then <code className={code}>/remote-control</code>. Carry on from your phone in the
             Claude app. The computer has to stay on and awake.
           </p>
