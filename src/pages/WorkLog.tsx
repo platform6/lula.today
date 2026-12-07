@@ -6,7 +6,7 @@ import type { WorkStatus } from '../db/types';
 import { dayKey, todayKey } from '../lib/dates';
 import { LOW_TICKETS, PACK_SIZE, TICKETS_PER_OFFICE_DAY, WORK_STATUSES, firstUnfilledDay, statusInfo, summarize, ticketsLeft } from '../lib/worklog';
 import { PageHeader } from '../components/PageHeader';
-import { BackIcon, ChevronRightIcon, DownIcon, PrinterIcon } from '../components/icons';
+import { BackIcon, ChevronRightIcon, DownIcon, GearIcon, PrinterIcon } from '../components/icons';
 
 /** Where each day was worked, the in-office percentage, and bus tickets left. */
 export function WorkLog() {
@@ -170,11 +170,23 @@ function BusTickets({ left }: { left: number }) {
   const trips = Math.max(0, Math.floor(left / TICKETS_PER_OFFICE_DAY));
   return (
     <section className={`card flex flex-col gap-3 border-2 p-4 ${low ? 'border-warn' : 'border-line'}`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-bold">Bus tickets</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex-1 text-lg font-bold">Bus tickets</h2>
         <span className="text-xs tracking-wide uppercase text-fg-2">
           <b className={low ? 'text-warn' : 'text-accent'}>{trips}</b> office day{trips === 1 ? '' : 's'} left
         </span>
+        <button
+          className="btn-ghost -my-2 -mr-2 min-h-10 w-10 px-0 text-fg-2"
+          aria-label="Fix count"
+          title="Fix count"
+          aria-pressed={mode === 'fix'}
+          onClick={() => {
+            setActual(shown);
+            setMode('fix');
+          }}
+        >
+          <GearIcon width={20} height={20} />
+        </button>
       </div>
       <p className="text-base">
         <b className="text-2xl">{shown}</b> ticket{shown === 1 ? '' : 's'} left
@@ -237,20 +249,9 @@ function BusTickets({ left }: { left: number }) {
         </div>
       )}
       {mode === null && (
-        <div className="flex flex-col gap-1">
-          <button className="btn-outline" onClick={() => setMode('buy')}>
-            Bought a {PACK_SIZE}-pack
-          </button>
-          <button
-            className="btn-ghost self-center text-sm text-fg-2"
-            onClick={() => {
-              setActual(shown);
-              setMode('fix');
-            }}
-          >
-            Fix count
-          </button>
-        </div>
+        <button className="btn-outline" onClick={() => setMode('buy')}>
+          Bought a {PACK_SIZE}-pack
+        </button>
       )}
     </section>
   );
