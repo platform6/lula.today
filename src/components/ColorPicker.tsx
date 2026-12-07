@@ -37,6 +37,15 @@ export const PALETTE = [
 
 export const COLORS: string[] = PALETTE.map((c) => c.value);
 
+/**
+ * A palette color for text, blended a little toward the text colour so every palette
+ * colour reads (4.5:1+) in both themes.
+ */
+export const readableColor = (color: string) => `color-mix(in srgb, ${color} 70%, var(--fg))`;
+
+/** Style for text in an activity's (or realm's) color; none keeps the usual text color. */
+export const textColorStyle = (color: string | null | undefined) => (color ? { color: readableColor(color) } : undefined);
+
 export const colorName = (value: string | null) =>
   PALETTE.find((c) => c.value.toLowerCase() === value?.toLowerCase())?.name ?? 'Custom';
 

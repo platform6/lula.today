@@ -5,6 +5,7 @@ import type { Task, TimeEntry } from '../db/types';
 import { tracksTime } from '../lib/paths';
 import { dayKey, sinceLabel } from '../lib/dates';
 import { entrySeconds, formatDuration, runningLong, timesProblem } from '../lib/time';
+import { readableColor, textColorStyle } from './ColorPicker';
 import { BackIcon, ClockIcon, PlayIcon } from './icons';
 import { Sheet } from './Sheet';
 import { TimeEntrySheet } from './TimeEntrySheet';
@@ -40,12 +41,13 @@ export function TimerBar({ variant }: { variant: 'dock' | 'side' | 'inline' }) {
   // Only a running timer shows; the + button starts one.
   if (!running || !lookup.loaded) return null;
 
-  // A running timer sits on grey with a big live clock; its activity takes the realm's colour,
-  // blended a little toward the text colour so every palette colour reads (4.5:1+) in both themes.
+  // A running timer sits on grey with a big live clock; its activity takes its own colour, else the
+  // realm's, blended a little toward the text colour so every palette colour reads (4.5:1+) in both themes.
   // One left on far too long turns amber.
   const long = runningLong(running, now);
   const tint = long ? 'border-warn bg-warn/15' : 'border-line-strong bg-surface-2';
-  const realmColor = lookup.projectColor(running.project_id);
+  const titleColor =
+    (running.time_task_id && lookup.tasks.get(running.time_task_id)?.color) || lookup.projectColor(running.project_id);
   const runningShell =
     variant === 'dock'
       ? `fixed inset-x-0 bottom-[calc(4rem+var(--tab-safe))] z-20 flex h-[4.5rem] items-center gap-3 border-t-2 px-4 py-2 md:hidden ${tint}`
@@ -62,7 +64,7 @@ export function TimerBar({ variant }: { variant: 'dock' | 'side' | 'inline' }) {
       : running.description || (phone ? '' : 'Tap to edit');
   const title = (
     <button className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left leading-snug" onClick={() => setEditing(true)}>
-      <span className="w-full truncate text-base font-bold" style={realmColor ? { color: `color-mix(in srgb, ${realmColor} 70%, var(--fg))` } : undefined}>
+      <span className="w-full truncate text-base font-bold" style={titleColor ? { color: readableColor(titleColor) } : undefined}>
         {lookup.entryTitle(running)}
       </span>
       {subtitle && (
@@ -363,7 +365,13 @@ export function TimerPicker({ lookup, onClose, projectId }: { lookup: TimeLookup
             )}
           </PickRow>
           <PickRow label="Activity" onClick={() => setView('task')}>
-            {task ? <span className="truncate text-fg">{task.name}</span> : 'Select activity'}
+            {task ? (
+              <span className="truncate text-fg" style={textColorStyle(task.color)}>
+                {task.name}
+              </span>
+            ) : (
+              'Select activity'
+            )}
           </PickRow>
           <TimeFieldRows fields={fields} values={extra} entries={entries ?? []} onChange={(id, v) => setExtra((x) => ({ ...x, [id]: v }))} />
           <PickRow label="Tags" onClick={() => setView('tags')}>
@@ -408,7 +416,12 @@ export function TimerPicker({ lookup, onClose, projectId }: { lookup: TimeLookup
                     {/* Without a description, the project and activity are the title. */}
                     <span className={`block truncate ${e.description ? 'text-sm text-fg-2' : 'text-base font-semibold'}`}>
                       {lookup.projectLabel(e.project_id)}
-                      {e.time_task_id ? `: ${lookup.tasks.get(e.time_task_id)?.name ?? ''}` : ''}
+                      {e.time_task_id && (
+                        <>
+                          {': '}
+                          <span style={textColorStyle(lookup.tasks.get(e.time_task_id)?.color)}>{lookup.tasks.get(e.time_task_id)?.name ?? ''}</span>
+                        </>
+                      )}
                     </span>
                   </span>
                   <PlayIcon width={18} height={18} className="shrink-0 text-fg-2" />

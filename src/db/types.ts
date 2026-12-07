@@ -161,6 +161,8 @@ export interface TimeTask extends Row {
   name: string;
   task_id: string | null;
   archived_at: string | null;
+  /** Text color for its name (e.g. a game's); none shows the usual text color. Missing on rows stored before activities had colors. */
+  color?: string | null;
 }
 
 /** Tracked time against a project (a realm's own list counts); no project means it's unsorted. */

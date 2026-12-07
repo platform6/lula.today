@@ -4,6 +4,7 @@ import { addEntry, deleteEntry, updateEntry } from '../db/time';
 import type { TimeEntry } from '../db/types';
 import { addDays, dayKey, todayKey } from '../lib/dates';
 import { entrySeconds, formatDuration, parseDuration, timesProblem } from '../lib/time';
+import { textColorStyle } from './ColorPicker';
 import { BackIcon } from './icons';
 import { Sheet } from './Sheet';
 import { Dot, Group, InputRow as Row, PickRow, ProjectPicker, SwitchRow, TagPicker, TaskPicker } from './TimePickers';
@@ -312,7 +313,13 @@ function EntryForm({
             )}
           </PickRow>
           <PickRow label="Activity" onClick={() => setView('task')}>
-            {task ? <span className="truncate text-fg">{task.name}</span> : 'Select activity'}
+            {task ? (
+              <span className="truncate text-fg" style={textColorStyle(task.color)}>
+                {task.name}
+              </span>
+            ) : (
+              'Select activity'
+            )}
           </PickRow>
           <TimeFieldRows fields={extraFields} values={extra} entries={entries} onChange={(id, v) => setExtra((x) => ({ ...x, [id]: v }))} />
           <PickRow label="Tags" onClick={() => setView('tags')}>

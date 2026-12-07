@@ -3,6 +3,7 @@ import { ensureTimeTag, ensureTimeTask } from '../db/time';
 import type { Project, TimeEntry } from '../db/types';
 import { nameKey } from '../lib/time';
 import { realmTagIds, recentProjectIds } from '../lib/timePicks';
+import { textColorStyle } from './ColorPicker';
 import { CheckIcon, ChevronRightIcon, PlusIcon, SearchIcon } from './icons';
 import type { TimeLookup } from './useTimeLookup';
 
@@ -48,7 +49,8 @@ export function Dot({ color }: { color: string | null }) {
 }
 
 /** `shortcut` items repeat one listed further down (e.g. under Recent), so a search skips them. */
-type Item = { id: string; label: string; color?: string | null; group?: string; shortcut?: boolean };
+/** `color` shows as a dot before the label; `textColor` colors the label itself (an activity's own color). */
+type Item = { id: string; label: string; color?: string | null; textColor?: string | null; group?: string; shortcut?: boolean };
 
 /**
  * A searchable list to pick from, as in Clockify: a "Without …" row, the items
@@ -114,7 +116,9 @@ function Picker({
             {list.map((item) => (
               <button key={item.id} className={row} onClick={() => onPick(item.id)}>
                 {item.color !== undefined && <Dot color={item.color} />}
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <span className="min-w-0 flex-1 truncate" style={textColorStyle(item.textColor)}>
+                  {item.label}
+                </span>
                 {check(isSelected(item.id))}
               </button>
             ))}
@@ -196,7 +200,7 @@ export function TaskPicker({
     <Picker
       search="Search"
       none={{ label: 'Without activity', selected: !selected, onPick: () => onPick(null) }}
-      items={tasks.map((t) => ({ id: t.id, label: t.name }))}
+      items={tasks.map((t) => ({ id: t.id, label: t.name, textColor: t.color }))}
       isSelected={(id) => id === selected}
       onPick={onPick}
       onCreate={(name) => void ensureTimeTask(projectId, name).then((t) => onPick(t.id))}

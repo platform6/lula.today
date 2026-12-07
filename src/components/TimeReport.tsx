@@ -5,6 +5,7 @@ import type { TimeEntry } from '../db/types';
 import { clockLabel as clock, dayKey, dayLabel, todayKey, weekLabel } from '../lib/dates';
 import { entriesByDay, weekTotals as weekTotalsOf } from '../lib/report';
 import { entrySeconds, formatDuration, stackEntries, weekOf } from '../lib/time';
+import { textColorStyle } from './ColorPicker';
 import { DownIcon, PlayIcon, TagIcon } from './icons';
 import { remember, remembered } from '../lib/stored';
 import { Report } from './Report';
@@ -162,7 +163,8 @@ function EntryBody({
   showDay?: boolean;
   badge?: ReactNode;
 }) {
-  const task = e.time_task_id ? lookup.tasks.get(e.time_task_id)?.name : null;
+  const activity = e.time_task_id ? lookup.tasks.get(e.time_task_id) : undefined;
+  const task = activity?.name ?? null;
   const tags = e.tag_ids.map((id) => lookup.tags.get(id)?.name).filter(Boolean).join(', ');
   const fields = Object.entries(e.fields ?? {})
     .map(([id, value]) => ({ field: lookup.fields.get(id), value: value.trim() }))
@@ -172,7 +174,21 @@ function EntryBody({
   const title = e.description || task || lookup.projectLabel(e.project_id);
   const place = lookup.projectLabel(e.project_id);
   // The smaller line under the title: realm and project, and the activity when the description took the title.
-  const sub = e.description ? `${place}${task ? `: ${task}` : ''}` : task ? place : null;
+  const sub = e.description ? (
+    <>
+      {place}
+      {task && (
+        <>
+          {': '}
+          <span style={textColorStyle(activity?.color)}>{task}</span>
+        </>
+      )}
+    </>
+  ) : task ? (
+    place
+  ) : null;
+  // An activity title is shown in the activity's own color, if it has one.
+  const titleStyle = !e.description && task ? textColorStyle(activity?.color) : undefined;
   return (
     <>
       <span className="min-w-0 flex-1">
@@ -181,7 +197,9 @@ function EntryBody({
             className="mt-[0.45rem] h-2.5 w-2.5 shrink-0 rounded-full"
             style={{ background: lookup.projectColor(e.project_id) ?? 'var(--line-strong)' }}
           />
-          <span className="line-clamp-2 text-base font-semibold break-words">{title}</span>
+          <span className="line-clamp-2 text-base font-semibold break-words" style={titleStyle}>
+            {title}
+          </span>
         </span>
         {sub && <span className="mt-0.5 line-clamp-2 pl-4 text-xs text-fg-2 break-words">{sub}</span>}
         {fields.length > 0 && (

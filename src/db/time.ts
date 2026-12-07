@@ -104,6 +104,9 @@ export async function ensureTimeTask(projectId: string | null, name: string): Pr
 /** Rename an activity; earlier entries show the new name. */
 export const renameTimeTask = (id: string, name: string) => patch('time_tasks', id, { name: name.trim() });
 
+/** Color an activity's name wherever it shows; null goes back to the usual text color. */
+export const setTimeTaskColor = (id: string, color: string | null) => patch('time_tasks', id, { color });
+
 /** Hide an activity from the pickers; its entries keep it. */
 export const removeTimeTask = (id: string) => patch('time_tasks', id, { archived_at: now() });
 export const restoreTimeTask = (id: string) => patch('time_tasks', id, { archived_at: null });

@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useTimeEntries, useTimeTasks } from '../db/hooks';
-import { mergeTimeTasks, removeTimeTask, renameTimeTask, restoreTimeTask } from '../db/time';
+import { mergeTimeTasks, removeTimeTask, renameTimeTask, restoreTimeTask, setTimeTaskColor } from '../db/time';
 import type { TimeTask } from '../db/types';
 import { entrySeconds, formatDuration, nameKey } from '../lib/time';
+import { ColorPicker, colorName, readableColor, textColorStyle } from './ColorPicker';
 import { PencilIcon, XIcon } from './icons';
 
 /**
- * A project's activities (its own list's, for a realm). Each row renames or
- * deletes; tick two or more and Merge combines them into the one you keep.
+ * A project's activities (its own list's, for a realm). Each row colors its name,
+ * renames or deletes; tick two or more and Merge combines them into the one you keep.
  * Deleting hides an activity from the pickers (its entries keep it) and can be undone.
  */
 export function ActivitiesEditor({ projectId, name }: { projectId: string; name: string }) {
@@ -17,6 +18,7 @@ export function ActivitiesEditor({ projectId, name }: { projectId: string; name:
   const [merging, setMerging] = useState(false);
   const [keep, setKeep] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
+  const [coloring, setColoring] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
 
   const usage = useMemo(() => {
@@ -93,41 +95,70 @@ export function ActivitiesEditor({ projectId, name }: { projectId: string; name:
             const u = used(t.id);
             const ticked = selected.includes(t.id);
             return (
-              <li key={t.id} className={`flex min-h-14 items-center gap-3 pr-1 pl-3 ${ticked ? 'bg-accent/10' : ''}`}>
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 shrink-0 accent-[var(--accent)]"
-                  aria-label={`Select ${t.name}`}
-                  checked={ticked}
-                  onChange={() => toggle(t.id)}
-                />
-                {editing === t.id ? (
-                  <ActivityName
-                    name={t.name}
-                    onDone={(v) => {
-                      // A refused name (another activity has it) goes back to the old one, with a notice.
-                      if (v !== null) rename(t, v);
-                      setEditing(null);
-                    }}
+              <li key={t.id} className={ticked ? 'bg-accent/10' : ''}>
+                <div className="flex min-h-14 items-center gap-3 pr-1 pl-3">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 shrink-0 accent-[var(--accent)]"
+                    aria-label={`Select ${t.name}`}
+                    checked={ticked}
+                    onChange={() => toggle(t.id)}
                   />
-                ) : (
-                  <span className="min-w-0 flex-1 py-2">
-                    <span className="block truncate text-base font-semibold">{t.name}</span>
-                    <span className="block text-sm text-fg-2 tabular-nums">
-                      {entriesLabel(u.count)}
-                      {u.count > 0 && ` · ${formatDuration(u.seconds)}`}
+                  {editing === t.id ? (
+                    <ActivityName
+                      name={t.name}
+                      onDone={(v) => {
+                        // A refused name (another activity has it) goes back to the old one, with a notice.
+                        if (v !== null) rename(t, v);
+                        setEditing(null);
+                      }}
+                    />
+                  ) : (
+                    <span className="min-w-0 flex-1 py-2">
+                      <span className="block truncate text-base font-semibold" style={textColorStyle(t.color)}>
+                        {t.name}
+                      </span>
+                      <span className="block text-sm text-fg-2 tabular-nums">
+                        {entriesLabel(u.count)}
+                        {u.count > 0 && ` · ${formatDuration(u.seconds)}`}
+                      </span>
                     </span>
-                  </span>
-                )}
-                {editing !== t.id && (
-                  <>
-                    <button className="btn-ghost shrink-0 px-2" aria-label={`Rename ${t.name}`} title="Rename" onClick={() => setEditing(t.id)}>
-                      <PencilIcon />
-                    </button>
-                    <button className="btn-ghost shrink-0 px-2" aria-label={`Delete ${t.name}`} title="Delete" onClick={() => remove(t)}>
-                      <XIcon />
-                    </button>
-                  </>
+                  )}
+                  {editing !== t.id && (
+                    <>
+                      <button
+                        className="btn-ghost shrink-0 px-2"
+                        aria-label={`Color for ${t.name}: ${t.color ? colorName(t.color) : 'none'}`}
+                        title="Color"
+                        aria-expanded={coloring === t.id}
+                        onClick={() => setColoring((c) => (c === t.id ? null : t.id))}
+                      >
+                        <span
+                          className={`block h-5 w-5 rounded-full border-2 ${t.color ? 'border-transparent' : 'border-dashed border-line-strong'}`}
+                          style={t.color ? { background: readableColor(t.color) } : undefined}
+                        />
+                      </button>
+                      <button className="btn-ghost shrink-0 px-2" aria-label={`Rename ${t.name}`} title="Rename" onClick={() => setEditing(t.id)}>
+                        <PencilIcon />
+                      </button>
+                      <button className="btn-ghost shrink-0 px-2" aria-label={`Delete ${t.name}`} title="Delete" onClick={() => remove(t)}>
+                        <XIcon />
+                      </button>
+                    </>
+                  )}
+                </div>
+                {coloring === t.id && (
+                  <div className="flex flex-col gap-2 px-3 pb-3">
+                    <ColorPicker value={t.color ?? null} onChange={(c) => void setTimeTaskColor(t.id, c)} />
+                    <div className="flex max-w-sm justify-between gap-2">
+                      <button className="btn-ghost" disabled={!t.color} onClick={() => void setTimeTaskColor(t.id, null)}>
+                        No color
+                      </button>
+                      <button className="btn-outline" onClick={() => setColoring(null)}>
+                        Done
+                      </button>
+                    </div>
+                  </div>
                 )}
               </li>
             );
