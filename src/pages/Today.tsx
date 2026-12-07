@@ -82,8 +82,8 @@ function WorkToday() {
   // Nothing to show until the work log is in use.
   if (days.length === 0 && purchases.length === 0) {
     return (
-      <Link to="/work" className="mx-4 mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold text-fg-2 hover:text-fg">
-        <BriefcaseIcon width={18} height={18} /> Work log ›
+      <Link to="/work" className="mx-4 mt-3 flex min-h-11 items-center gap-2 text-base font-semibold text-fg-2 hover:text-fg">
+        <BriefcaseIcon width={20} height={20} /> Work log ›
       </Link>
     );
   }
@@ -95,12 +95,12 @@ function WorkToday() {
   return (
     <Link
       to="/work"
-      className={`card mx-4 mt-3 flex min-h-12 items-center gap-3 border-2 px-4 py-2 hover:bg-surface-2 ${low ? 'border-warn' : 'border-line'}`}
+      className={`card mx-4 mt-3 flex min-h-14 items-center gap-3 border-2 px-4 py-2.5 hover:bg-surface-2 ${low ? 'border-warn' : 'border-line'}`}
     >
-      <BriefcaseIcon width={20} height={20} className="shrink-0 text-fg-2" />
-      <span className="min-w-0 flex-1 text-sm">
+      <BriefcaseIcon width={24} height={24} className="shrink-0 text-fg-2" />
+      <span className="min-w-0 flex-1 text-base">
         <b className="text-fg">{status ? statusInfo(status).label : 'Not logged yet'}</b>
-        <span className={`block text-xs tracking-wide uppercase ${low ? 'font-semibold text-warn' : 'text-fg-2'}`}>
+        <span className={`block text-sm tracking-wide uppercase ${low ? 'font-semibold text-warn' : 'text-fg-2'}`}>
           <b className={low ? '' : 'text-accent'}>{trips}</b> office day{trips === 1 ? '' : 's'} left{low ? ': buy a 10-pack' : ''}
         </span>
       </span>
