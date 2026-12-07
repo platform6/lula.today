@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import { useAllTasks, useBusPurchases, useInboxCount, useWorkDays } from '../db/hooks';
+import { useAllTasks, useAreas, useBusPurchases, useInboxCount, useProjects, useWorkDays } from '../db/hooks';
 import { BriefcaseIcon, CalendarIcon, SlidersIcon, WitchHatIcon } from '../components/icons';
 import { LOW_TICKETS, TICKETS_PER_OFFICE_DAY, statusInfo, ticketsLeft } from '../lib/worklog';
 import { BrandLockup } from '../components/Brand';
 import type { Task } from '../db/types';
 import { addDays, dayKey, isOverdue, todayKey } from '../lib/dates';
 import { isLive } from '../lib/tasks';
+import { upcomingTasks } from '../lib/upcoming';
 import { PageHeader } from '../components/PageHeader';
 import { TaskList } from '../components/TaskList';
 
@@ -13,8 +14,10 @@ const byDue = (a: Task, b: Task) => (a.due_at! < b.due_at! ? -1 : a.due_at! > b.
 
 export function Today() {
   const tasks = useAllTasks();
+  const projects = useProjects();
+  const areas = useAreas();
   const inboxCount = useInboxCount();
-  if (!tasks) return null;
+  if (!tasks || !projects || !areas) return null;
 
   const today = todayKey();
   const weekEnd = addDays(today, 7);
@@ -23,7 +26,8 @@ export function Today() {
 
   const overdue = dated.filter((t) => !t.completed_at && isOverdue(t.due_at, t.due_has_time) && day(t) < today);
   const dueToday = dated.filter((t) => !t.completed_at && day(t) === today);
-  const upcoming = dated.filter((t) => !t.completed_at && day(t) > today && day(t) <= weekEnd);
+  const nextWeek = dated.filter((t) => !t.completed_at && day(t) > today && day(t) <= weekEnd);
+  const upcoming = upcomingTasks(dated, projects, areas, weekEnd);
 
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -64,7 +68,8 @@ export function Today() {
       )}
       {overdue.length > 0 && <Section title="Overdue" tone="text-danger" tasks={overdue} />}
       <Section title="Today" tasks={dueToday} empty="Nothing due today." />
-      <Section title="Next 7 days" tasks={upcoming} empty="Nothing due this week." />
+      <Section title="Next 7 days" tasks={nextWeek} empty="Nothing due this week." />
+      <Section title="Upcoming" tasks={upcoming} showCount={false} empty="Nothing due after this week." />
     </div>
   );
 }
@@ -104,11 +109,24 @@ function WorkToday() {
   );
 }
 
-function Section({ title, tasks, empty, tone = '' }: { title: string; tasks: Task[]; empty?: string; tone?: string }) {
+function Section({
+  title,
+  tasks,
+  empty,
+  tone = '',
+  showCount = true,
+}: {
+  title: string;
+  tasks: Task[];
+  empty?: string;
+  tone?: string;
+  /** Off for capped lists, where the count would read as a total. */
+  showCount?: boolean;
+}) {
   return (
     <section className="mt-6">
       <h2 className={`section-title mx-4 ${tone}`}>
-        {title} {tasks.length > 0 && <span className="text-sm font-semibold text-fg-2">{tasks.length}</span>}
+        {title} {showCount && tasks.length > 0 && <span className="text-sm font-semibold text-fg-2">{tasks.length}</span>}
       </h2>
       <TaskList tasks={tasks} empty={empty} />
     </section>
